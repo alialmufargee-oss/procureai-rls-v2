@@ -1,0 +1,48 @@
+ <!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>ProcureAI v7 — RLS Policy Gate</title>
+  <style>
+    body { font-family: system-ui, -apple-system, sans-serif; background:#0f172a; color:#f8fafc; margin:0; padding:20px; }
+    .card { background:#1e293b; border-radius:12px; padding:16px; margin-bottom:16px; border:1px solid #334155; }
+    .badge { display:inline-block; padding:6px 12px; border-radius:999px; font-weight:700; font-size:14px; }
+    .pass { background:#166534; color:#dcfce7; }
+    .fail { background:#991b1b; color:#fee2e2; }
+    table { width:100%; border-collapse:collapse; margin-top:10px; font-size:14px; }
+    th, td { text-align:right; padding:10px; border-bottom:1px solid #334155; }
+    .zero { color:#f87171; font-weight:700; }
+    .ok { color:#4ade80; font-weight:700; }
+  </style>
+</head>
+<body>
+  <div class="card">
+    <h2 style="margin:0 0 8px;">لوحة تدقيق سياسات RLS — ProcureAI v7</h2>
+    <div id="status">جاري تحميل التقرير...</div>
+    <small id="meta" style="color:#94a3b8;display:block;margin-top:8px;"></small>
+  </div>
+  <div class="card">
+    <h3 style="margin:0 0 8px;">توزيع السياسات على الجداول</h3>
+    <table>
+      <thead><tr><th>الجدول</th><th>عدد السياسات</th></tr></thead>
+      <tbody id="rows"></tbody>
+    </table>
+  </div>
+  <script>
+    fetch('./rls_gate_report.json', { cache: 'no-store' })
+      .then(r => { if (!r.ok) throw new Error('لم يتم العثور على ملف التقرير'); return r.json(); })
+      .then(d => {
+        const badge = d.passed ? '<span class="badge pass">PASSED ✓</span>' : '<span class="badge fail">FAILED ✗</span>';
+        document.getElementById('status').innerHTML = badge;
+        document.getElementById('meta').textContent = 'آخر تحديث: ' + (d.generated_at || '-') + ' | دوال غير آمنة: ' + (d.untrusted_functions || []).length;
+        const tbody = document.getElementById('rows');
+        const entries = Object.entries(d.policy_counts || {}).sort((a,b) => a[1]-b[1]);
+        tbody.innerHTML = entries.map(([t,c]) => `<tr><td>${t}</td><td class="${c===0?'zero':'ok'}">${c}</td></tr>`).join('');
+      })
+      .catch(e => {
+        document.getElementById('status').innerHTML = '<span class="badge fail">خطأ</span> ' + e.message;
+      });
+  </script>
+</body>
+</html>
